@@ -130,7 +130,8 @@ flowchart LR
 3. [Контролируемый сбой обработки двух капсул](https://github.com/maximaxx44/Cloud-Computing/blob/main/docs/lab7/03-mailer-retries.jpg)
 4. [Метрики публикации и фильтрации SNS](https://github.com/maximaxx44/Cloud-Computing/blob/main/docs/lab7/04-sns-filter-metrics.jpg)
 5. [Проверка версии приложения на двух экземплярах Auto Scaling](https://github.com/maximaxx44/Cloud-Computing/blob/main/docs/lab7/06-autoscaling.jpg)
-6. [Замеры синхронного запроса и запроса с SNS](https://github.com/maximaxx44/Cloud-Computing/blob/main/docs/lab7/07-seal-timing.jpg)
+6. [Уведомления TimeCapsule о запечатывании и открытии](08-notifications.png)
+7. [Замеры синхронного запроса и запроса с SNS](https://github.com/maximaxx44/Cloud-Computing/blob/main/docs/lab7/07-seal-timing.jpg)
 
 ## Контрольные вопросы
 
