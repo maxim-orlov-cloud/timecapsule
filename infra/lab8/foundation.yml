@@ -14,9 +14,9 @@ Parameters:
   DatabasePasswordParameter:
     Type: String
     Default: /timecapsule/dev/db-password
-  GitHubRepository:
+  GitHubSubject:
     Type: String
-    Default: maxim-orlov-cloud/timecapsule
+    Default: 'repo:maxim-orlov-cloud@364503643/timecapsule@1482432279:ref:refs/heads/main'
   ExistingOidcProvider:
     Type: String
     Default: ''
@@ -138,7 +138,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub 'repo:${GitHubRepository}:ref:refs/heads/main'
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
       Policies:
         - PolicyName: timecapsule-release
           PolicyDocument:

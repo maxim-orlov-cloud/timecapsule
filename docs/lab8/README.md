@@ -22,7 +22,7 @@
 
 ## 3. CI/CD
 
-[GitHub Actions](../../.github/workflows/timecapsule.yml) запускает на push и pull request проверку PHP, сборку образа и HTTP smoke test с временным PostgreSQL. После успешных тестов push в `main` выпускает образ. GitHub запрашивает OIDC-токен и меняет его в AWS STS на короткоживущие полномочия. Политика доверия проверяет аудиторию `sts.amazonaws.com` и точный субъект `repo:maxim-orlov-cloud/timecapsule:ref:refs/heads/main`.
+[GitHub Actions](../../.github/workflows/timecapsule.yml) запускает на push и pull request проверку PHP, сборку образа и HTTP smoke test с временным PostgreSQL. После успешных тестов push в `main` выпускает образ. GitHub запрашивает OIDC-токен и меняет его в AWS STS на короткоживущие полномочия. Политика доверия проверяет аудиторию `sts.amazonaws.com` и точный субъект `repo:maxim-orlov-cloud@364503643/timecapsule@1482432279:ref:refs/heads/main`.
 
 Конвейер переиспользует опубликованный immutable-тег только для того же коммита. Он создаёт ревизию task definition, проверяет результат отдельной миграции и обновляет сервис. В режиме rolling update балансировщик направляет запросы к здоровым задачам. В подвале возле `Served by` отображается версия запущенного образа.
 
