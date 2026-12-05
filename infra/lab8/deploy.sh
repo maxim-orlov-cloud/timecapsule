@@ -12,7 +12,14 @@ describe_service() {
         --query 'services[0]' --output json
 }
 
-before=$(describe_service)
+# Bootstrap publishes the first image before CloudFormation can create the service.
+for attempt in {1..40}; do
+    before=$(describe_service)
+    if jq -e '.status == "ACTIVE" and .desiredCount == 2' <<< "$before" >/dev/null; then
+        break
+    fi
+    sleep 15
+done
 jq -e '.status == "ACTIVE" and .desiredCount == 2' <<< "$before" >/dev/null
 current=$(jq -er '.taskDefinition' <<< "$before")
 aws ecs describe-task-definition --task-definition "$current" --query taskDefinition --output json |

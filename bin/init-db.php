@@ -10,7 +10,11 @@ try {
     $sql = file_get_contents(ROOT_DIR . '/database/schema.sql');
 
     // exec() without parameters can run a whole file with many statements at once.
-    db()->exec($sql);
+    $connection = db();
+    $connection->beginTransaction();
+    $connection->exec('SELECT pg_advisory_xact_lock(81726341)');
+    $connection->exec($sql);
+    $connection->commit();
 
     echo 'Database is ready (' . config('DB_HOST', 'localhost') . ").\n";
     exit(0);

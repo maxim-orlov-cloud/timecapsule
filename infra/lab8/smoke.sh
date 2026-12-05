@@ -2,7 +2,7 @@
 set -euo pipefail
 
 version="${1:-$(git rev-parse --short=12 HEAD)}"
-image="timecapsule-ci:$version"
+image="${SMOKE_IMAGE:-timecapsule-ci:$version}"
 name="timecapsule-ci-$$"
 db="$name-db"
 web="$name-web"
@@ -13,7 +13,11 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" -t "$image" .
+if [[ -n "${SMOKE_IMAGE:-}" ]]; then
+    docker pull --platform linux/amd64 "$image"
+else
+    docker build --platform linux/amd64 --build-arg "APP_VERSION=$version" -t "$image" .
+fi
 docker run --rm --entrypoint sh "$image" -ec '
     find bin src public views -name "*.php" -print0 | xargs -0 -n 1 php -l
     test ! -e .env
