@@ -20,3 +20,5 @@ function health_check(): void
     header('Content-Type: application/json');
     echo json_encode($body + ['hostname' => gethostname()], JSON_UNESCAPED_SLASHES);
 }
+
+function lab8_ci_test_has_syntax_error( {
