@@ -44,4 +44,7 @@ VALUES (1, 'guest@timecapsule.local', '!')
 ON CONFLICT (id) DO NOTHING;
 
 -- Make sure new users get ids after the guest user.
-SELECT setval('users_id_seq', GREATEST((SELECT MAX(id) FROM users), 1));
+SELECT setval('users_id_seq', GREATEST((SELECT MAX(id) FROM users), (SELECT last_value FROM users_id_seq), 1));
+
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS event_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS notifications_event_key_idx ON notifications (event_key);

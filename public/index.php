@@ -28,6 +28,7 @@ $routes = [
     ['GET',  '#^/capsules/(\d+)$#',        'capsules_show'],
     ['GET',  '#^/capsules/(\d+)/file$#',   'capsules_file'],
     ['POST', '#^/capsules/(\d+)/delete$#', 'capsules_delete'],
+    ['POST', '#^/capsules/(\d+)/translate$#', 'capsules_translate'],
     ['GET',  '#^/wall$#',                  'wall_index'],
     ['GET',  '#^/notifications$#',         'notifications_index'],
     ['GET',  '#^/health$#',                'health_check'],
@@ -53,8 +54,9 @@ $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
 if ($path !== '/health') {
     start_session();
 
-    // Open due capsules before any page is rendered, so pages always show the current state.
-    open_due_capsules();
+    if (config('CAPSULE_EVENTS_TOPIC_ARN') === null) {
+        open_due_capsules();
+    }
 }
 
 foreach ($routes as [$routeMethod, $pattern, $handler]) {

@@ -13,7 +13,7 @@ function health_check(): void
     } catch (Throwable $e) {
         error_log('Health check failed: ' . $e->getMessage());
         $status = 500;
-        $body = ['status' => 'error', 'db' => 'error', 'hint' => db_problem_hint($e)];
+        $body = ['status' => 'error', 'db' => 'error'];
     }
 
     http_response_code($status);

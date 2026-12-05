@@ -1,32 +1,31 @@
-# TimeCapsule (pure PHP, functional style) - Apache + mod_php in one container.
+FROM composer:2 AS composer
+FROM php:8.4-apache
 
-# Stage 1: install the Composer packages (vendor/) with the official Composer image.
-FROM composer:2 AS vendor
-WORKDIR /app
-COPY composer.json composer.lock ./
-RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader
-
-# Stage 2: the web server image.
-FROM php:8.3-apache
-
-# PostgreSQL driver for PDO (libpq-dev provides the client library and headers).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq-dev \
+    && apt-get install -y --no-install-recommends libpq-dev unzip \
     && docker-php-ext-install pdo_pgsql \
     && rm -rf /var/lib/apt/lists/*
 
-# Apache: serve only the public/ folder and send unknown URLs to public/index.php.
-RUN a2enmod rewrite
-COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf
-
-# PHP settings: upload limits (the app itself allows MAX_UPLOAD_MB = 5).
-COPY docker/php.ini /usr/local/etc/php/conf.d/timecapsule.ini
-
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 WORKDIR /var/www/html
-COPY . .
-COPY --from=vendor /app/vendor/ vendor/
-RUN chmod +x docker/entrypoint.sh
+COPY composer.json composer.lock ./
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --no-interaction --no-progress --optimize-autoloader
+
+COPY docker/vhost.conf /etc/apache2/sites-available/000-default.conf
+COPY docker/php.ini /usr/local/etc/php/conf.d/timecapsule.ini
+COPY docker/entrypoint.sh /usr/local/bin/timecapsule-entrypoint
+COPY bin/ bin/
+COPY database/ database/
+COPY public/ public/
+COPY src/ src/
+COPY views/ views/
+
+RUN chmod 0755 /usr/local/bin/timecapsule-entrypoint
+
+ARG APP_VERSION=dev
+ENV APP_VERSION=${APP_VERSION}
+LABEL org.opencontainers.image.revision=${APP_VERSION}
 
 EXPOSE 80
-ENTRYPOINT ["docker/entrypoint.sh"]
+ENTRYPOINT ["timecapsule-entrypoint"]
 CMD ["apache2-foreground"]

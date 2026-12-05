@@ -1,0 +1,155 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: TimeCapsule on ECS Fargate with two AZs and an ALB.
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PublicSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  ClientCidr:
+    Type: String
+    Description: IPv4 CIDR allowed to use the demonstration listener.
+  Image:
+    Type: String
+    Description: ECR image URI pinned to its digest.
+  TaskRole:
+    Type: String
+  ExecutionRole:
+    Type: String
+  DatabaseHost:
+    Type: String
+  DatabaseName:
+    Type: String
+    Default: timecapsule
+  DatabaseUser:
+    Type: String
+  DatabasePasswordParameter:
+    Type: String
+    Default: /timecapsule/dev/db-password
+  Bucket:
+    Type: String
+  SessionTable:
+    Type: String
+  TopicArn:
+    Type: String
+Resources:
+  LoadBalancerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Restricted TimeCapsule lab demonstration
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: !Ref ClientCidr
+  WebIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref TaskSecurityGroup
+      SourceSecurityGroupId: !Ref LoadBalancerSecurityGroup
+      IpProtocol: tcp
+      FromPort: 80
+      ToPort: 80
+  LoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: timecapsule-dev-ecs-alb
+      Scheme: internet-facing
+      Subnets: !Ref PublicSubnets
+      SecurityGroups: [!Ref LoadBalancerSecurityGroup]
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: timecapsule-dev-ecs-web
+      VpcId: !Ref Vpc
+      Protocol: HTTP
+      Port: 80
+      TargetType: ip
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 10
+      HealthCheckTimeoutSeconds: 5
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher: {HttpCode: '200'}
+      TargetGroupAttributes:
+        - {Key: deregistration_delay.timeout_seconds, Value: '30'}
+  Listener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref LoadBalancer
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref TargetGroup
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: timecapsule-dev-web
+      Cpu: '256'
+      Memory: '512'
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      RuntimePlatform: {CpuArchitecture: X86_64, OperatingSystemFamily: LINUX}
+      TaskRoleArn: !Ref TaskRole
+      ExecutionRoleArn: !Ref ExecutionRole
+      ContainerDefinitions:
+        - Name: web
+          Image: !Ref Image
+          Essential: true
+          PortMappings:
+            - {ContainerPort: 80, Protocol: tcp}
+          Environment:
+            - {Name: APP_DEBUG, Value: 'false'}
+            - {Name: AUTH_ENABLED, Value: 'true'}
+            - {Name: DB_HOST, Value: !Ref DatabaseHost}
+            - {Name: DB_NAME, Value: !Ref DatabaseName}
+            - {Name: DB_USER, Value: !Ref DatabaseUser}
+            - {Name: AWS_REGION, Value: !Ref 'AWS::Region'}
+            - {Name: S3_BUCKET, Value: !Ref Bucket}
+            - {Name: DYNAMODB_SESSION_TABLE, Value: !Ref SessionTable}
+            - {Name: CAPSULE_EVENTS_TOPIC_ARN, Value: !Ref TopicArn}
+          Secrets:
+            - Name: DB_PASSWORD
+              ValueFrom: !Ref DatabasePasswordParameter
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: /ecs/timecapsule-dev-web
+              awslogs-region: !Ref 'AWS::Region'
+              awslogs-stream-prefix: web
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: Listener
+    Properties:
+      ServiceName: timecapsule-dev-web
+      Cluster: timecapsule-dev
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      TaskDefinition: !Ref TaskDefinition
+      DesiredCount: 2
+      AvailabilityZoneRebalancing: ENABLED
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      HealthCheckGracePeriodSeconds: 30
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref PublicSubnets
+          SecurityGroups: [!Ref TaskSecurityGroup]
+      LoadBalancers:
+        - ContainerName: web
+          ContainerPort: 80
+          TargetGroupArn: !Ref TargetGroup
+      Tags:
+        - {Key: Project, Value: timecapsule}
+        - {Key: Lab, Value: lab8}
+Outputs:
+  DemoUrl:
+    Value: !Sub 'http://${LoadBalancer.DNSName}'
+  TargetGroup:
+    Value: !Ref TargetGroup
