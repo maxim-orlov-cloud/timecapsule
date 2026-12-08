@@ -82,7 +82,7 @@ $navLink = function (string $key, string $href, string $label) use ($nav): strin
 <footer class="site-footer">
   <div class="container">
     <?php /* Shows which machine answered, which database host it uses and where files are stored. */ ?>
-    <strong>Максим Орлов · IA-2404 · ЛР8</strong> · Served by <code><?= e(gethostname()) ?></code> · Version <code><?= e(config('APP_VERSION', 'dev')) ?></code>
+    <strong>Максим Орлов · IA-2404 · ЛР4</strong> · Amazon S3: <code><?= e(config('S3_BUCKET', '')) ?></code> · Served by <code><?= e(gethostname()) ?></code> · Version <code><?= e(config('APP_VERSION', 'dev')) ?></code>
   </div>
 </footer>
 

@@ -2,8 +2,6 @@
 
 use Aws\S3\S3Client;
 
-require __DIR__ . '/local-storage.php';
-
 function storage_client(): S3Client
 {
     static $client;
@@ -29,10 +27,6 @@ function storage_key(string $storedName): string
 
 function storage_save(array $uploadedFile, string $extension): string
 {
-    if (!config('S3_BUCKET')) {
-        return local_storage_save($uploadedFile, $extension);
-    }
-
     $storedName = bin2hex(random_bytes(16)) . '.' . $extension;
     storage_client()->putObject([
         'Bucket' => storage_bucket(),
@@ -49,11 +43,6 @@ function storage_delete(?string $storedName): void
         return;
     }
 
-    if (!config('S3_BUCKET')) {
-        local_storage_delete($storedName);
-        return;
-    }
-
     storage_client()->deleteObject([
         'Bucket' => storage_bucket(),
         'Key' => storage_key($storedName),
@@ -62,11 +51,6 @@ function storage_delete(?string $storedName): void
 
 function storage_stream(string $storedName, string $mime, string $downloadName, string $disposition): void
 {
-    if (!config('S3_BUCKET')) {
-        local_storage_stream($storedName, $mime, $downloadName, $disposition);
-        return;
-    }
-
     $asciiName = preg_replace('/[^A-Za-z0-9._ -]/', '_', $downloadName);
     $contentDisposition = sprintf(
         "%s; filename=\"%s\"; filename*=UTF-8''%s",
