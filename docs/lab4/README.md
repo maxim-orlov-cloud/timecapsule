@@ -265,3 +265,23 @@ Expired original link: <Code>AccessDenied</Code>
 ```
 
 У тестовой роли прикреплена политика `timecapsule-dev-app-s3`. У действующей роли сервера в текущем окружении также прикреплены `timecapsule-dev-app-translate` и `timecapsule-dev-app-sessions` для последующих работ.
+
+## Повторный ручной деплой
+
+Через SSH обновил отдельную копию [ветки ЛР4](https://github.com/maxim-orlov-cloud/timecapsule/tree/lab04-s3) на EC2. Временный профиль содержал только политику S3. Каталог `storage/uploads` отсутствовал.
+
+| Проверка | Результат |
+| --- | --- |
+| `git pull --ff-only origin lab04-s3` | Fast-forward `10b0ff1..37346ab` |
+| Composer и проверка синтаксиса PHP | Успешно |
+| `GET /health` | HTTP 200, `db=ok` |
+| `GET /login` | В подвале видно имя бакета |
+| Запись и чтение тестовых PNG и PDF через модуль | Байты совпали, `image/png` и `application/pdf` |
+| Старое вложение из ЛР2 через SDK | SHA-256 совпал |
+| Список объектов и запрос отсутствующего ключа с EC2 | `AccessDenied` и HTTP 403 |
+
+После проверки восстановил исходный профиль, удалил временный профиль и роль, снял правило SSH и проверил остановку обоих EC2 и RDS.
+
+![Папки uploads и backups в S3 Console](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/lab4-bucket-console.png)
+
+![Настройки правила Lifecycle в S3 Console](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/lab4-lifecycle-console.png)
