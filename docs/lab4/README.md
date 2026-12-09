@@ -23,6 +23,8 @@
 
 Анонимный запрос к Object URL изображения вернул HTTP 403. Браузер при таком запросе не передаёт AWS-подпись владельца. Папки представлены префиксами ключей. При создании пустой папки консоль записывает объект-маркер с ключом, оканчивающимся на `/`.
 
+При повторной проверке через кнопку Upload в консоли S3 загрузил `uploads/lab4-browser.png` (68 Б, `image/png`), `uploads/lab4-original.pdf` (414 Б, `application/pdf`) и `backups/notes.txt` (4 Б, `text/plain`). Консоль показала `Succeeded` для каждого файла.
+
 ## 2. Работа с объектами через CLI
 
 Команда `aws s3 ls s3://$BUCKET` показала `PRE backups/` и `PRE uploads/`. При просмотре `s3://$BUCKET/uploads/` видны имена объектов внутри префикса и вложенные префиксы. Флаг `--recursive` показывает полные ключи, в том числе `uploads/2026/10/report.txt`.
@@ -78,6 +80,10 @@ AWS CLI определил MIME-тип текстового файла по ра
 Удаление конкретной версии по `VersionId` безвозвратно удаляет данные этой версии. Обычное удаление в бакете с включённым версионированием скрывает объект за маркером, сохраняя данные. Для роли приложения следует ограничить `s3:DeleteObjectVersion`.
 
 ![Восстановление v2 и откат к v1](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/02-versioning.jpg)
+
+![Маркер удаления и две версии notes.txt](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/lab4-marker.png)
+
+![Версия v1 после отката](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/lab4-rollback.png)
 
 ## 5. Жизненный цикл
 
@@ -173,7 +179,7 @@ CLI создал ссылку на `uploads/photo.txt` со сроком 120 с�
 
 PNG и PDF проверял через HTTP-клиент с обычной сессией тестового пользователя. Для исходной капсулы проверка выполнена на сервере по записи БД и её ключу. URL в отчёте показан без подписи и токена.
 
-Подписанный адрес даёт временный доступ предъявителю, а после срока S3 отклоняет тот же запрос. Удаление капсулы вызывает удаление объекта по ключу, что добавляет маркер. Неактуальные версии обрабатываются действующим правилом жизненного цикла.
+Подписанный адрес даёт временный доступ предъявителю, а после срока S3 отклоняет тот же запрос. Удаление капсулы вызывает удаление объекта по ключу, что добавляет маркер. Правило удаляет неактуальные версии старше 90 дней, сохраняя две новейшие неактуальные версии. Если сохранённая версия осталась единственной, это правило само по себе её не удалит.
 
 
 ![PNG и PDF через подписанные ссылки](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/14-s3-downloads.jpg)
@@ -181,6 +187,10 @@ PNG и PDF проверял через HTTP-клиент с обычной се�
 ![Проверка вложения капсулы ЛР2 через SDK на EC2](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/16-old-attachment.jpg)
 
 ![Истечение исходной ссылки и маркер удаления](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/19-expiry-delete-marker.jpg)
+
+[Браузерная проверка новых и старой капсул, SHA-256 и срок ссылки](https://github.com/maximaxx44/Cloud-Computing/blob/main/lab-04/browser-check.md)
+
+![Адресная строка Chrome и ответ S3 после истечения срока](https://raw.githubusercontent.com/maximaxx44/Cloud-Computing/main/lab-04/screenshots/lab4-s3-browser-expired.png)
 
 ## 13. Сокращение прав и работа без диска
 
